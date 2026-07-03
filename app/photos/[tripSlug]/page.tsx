@@ -6,6 +6,7 @@ import type { Trip, TripMedia } from '@/lib/trip-media'
 import MediaGrid from '@/components/photos/MediaGrid'
 import Lightbox from '@/components/photos/Lightbox'
 import PersonFilterBar from '@/components/photos/PersonFilterBar'
+import VideoClipCreator from '@/components/photos/VideoClipCreator'
 import { FAMILY_MEMBERS } from '@/lib/types'
 
 const PAGE_SIZE = 50
@@ -32,6 +33,7 @@ export default function TripGalleryPage() {
   const [viewerName,   setViewerName]    = useState<string | null>(null)
   const [showNamePicker,setShowNamePicker] = useState(false)
   const [dedup,        setDedup]         = useState<DedupState>({ status: 'idle' })
+  const [showClipCreator, setShowClipCreator] = useState(false)
 
   // ── Load trip + first page together (single fetch on mount) ─────
   useEffect(() => {
@@ -210,6 +212,16 @@ export default function TripGalleryPage() {
               🖨️
             </button>
 
+            {/* Create video clip */}
+            <button
+              onClick={() => setShowClipCreator(true)}
+              className="w-9 h-9 flex items-center justify-center rounded-full text-white text-base"
+              style={{ background: 'rgba(124,58,237,0.5)' }}
+              title="צור קליפ וידאו"
+            >
+              🎬
+            </button>
+
             {/* Upload */}
             <button
               onClick={() => router.push(`/photos/${tripSlug}/upload`)}
@@ -371,6 +383,15 @@ export default function TripGalleryPage() {
             setTotal(prev => prev - 1)
             if (items.length <= 1) setLightboxIndex(null)
           }}
+        />
+      )}
+
+      {/* ── Video clip creator ── */}
+      {showClipCreator && trip && (
+        <VideoClipCreator
+          tripId={trip.id}
+          tripTitle={trip.title}
+          onClose={() => setShowClipCreator(false)}
         />
       )}
     </div>
