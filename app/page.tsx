@@ -52,6 +52,27 @@ export default function GatePage() {
           </div>
         </button>
 
+        {/* Summer 2026 board */}
+        <button
+          onClick={() => router.push('/summer')}
+          className="w-full rounded-3xl p-5 text-right transition-all active:scale-[0.97] hover:scale-[1.02]"
+          style={{
+            background: 'linear-gradient(135deg,rgba(83,74,183,0.35),rgba(60,52,137,0.25))',
+            border: '1.5px solid rgba(127,119,221,0.45)',
+            boxShadow: '0 8px 32px rgba(83,74,183,0.3)',
+          }}
+        >
+          <div className="flex items-center gap-4">
+            <div className="text-4xl shrink-0">☀️</div>
+            <div>
+              <div className="font-black text-white text-lg leading-tight">לוח קיץ 2026</div>
+              <div className="text-white/45 text-xs mt-1 leading-relaxed">
+                יולי–אוגוסט · קייטנות, עבודה וחופשות
+              </div>
+            </div>
+          </div>
+        </button>
+
         {/* Athens trip */}
         <button
           onClick={() => router.push('/athens')}
