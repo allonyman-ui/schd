@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>תכנון ימי חופשה בהתמחות</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700&family=Secular+One&display=swap">
+<style>
+body{margin:0}
+
+/* Layout: settings panel, two ledgers (vacation, sick), warnings, then a grid of month calendars (RTL, Sunday on the right) */
+:root{
+  --bg:#f5f7f8; --card:#ffffff; --fg:#1b2a33; --muted:#5f7280; --line:#dde4e8; --off:#eef1f3;
+  --accent:#20607a;
+  --vac:#2f9e7a; --vac-bg:#d8f1e7;
+  --bridge:#6c4fb3; --bridge-bg:#e6defa;
+  --trip:#c2465a; --trip-bg:#f8dde2;
+  --fixed:#1f6fb2; --fixed-bg:#d9e9f8;
+  --sick:#b4561c; --sick-bg:#fbe3d3;
+  --hol:#a87808; --hol-bg:#fbedcd;
+  --recess:#7d8c96;
+  --display:"Secular One","Assistant",system-ui,sans-serif; --body:"Assistant",system-ui,sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#11191e; --card:#18232a; --fg:#e4ecf0; --muted:#93a6b2; --line:#2a3943; --off:#1d2a31;
+  --accent:#6cb6d3;
+  --vac:#5fd0a7; --vac-bg:#1d4237; --bridge:#ad95f0; --bridge-bg:#352c52;
+  --trip:#ec8094; --trip-bg:#4a2530; --fixed:#7db8ec; --fixed-bg:#1e3650;
+  --sick:#f0a070; --sick-bg:#4a3020; --hol:#e9b04a; --hol-bg:#45361a; --recess:#8fa2ad; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#11191e; --card:#18232a; --fg:#e4ecf0; --muted:#93a6b2; --line:#2a3943; --off:#1d2a31;
+  --accent:#6cb6d3;
+  --vac:#5fd0a7; --vac-bg:#1d4237; --bridge:#ad95f0; --bridge-bg:#352c52;
+  --trip:#ec8094; --trip-bg:#4a2530; --fixed:#7db8ec; --fixed-bg:#1e3650;
+  --sick:#f0a070; --sick-bg:#4a3020; --hol:#e9b04a; --hol-bg:#45361a; --recess:#8fa2ad; color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:15px;line-height:1.5}
+.wrap{max-width:1120px;margin:0 auto;padding-block:20px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:18px}
+h1{font-family:var(--display);font-weight:400;font-size:clamp(24px,5vw,34px);margin:0;text-wrap:balance}
+h2{font-family:var(--display);font-weight:400;font-size:18px;margin:0 0 10px}
+.sub{color:var(--muted);margin:2px 0 0}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px}
+.controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px}
+.group{display:flex;flex-direction:column;gap:10px;min-width:0}
+.group h3{margin:0;font-size:13px;letter-spacing:.02em;color:var(--accent)}
+label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted);font-weight:600}
+input,select{font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:7px 9px;min-width:0}
+input:focus-visible,select:focus-visible,button:focus-visible,.day:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.chk{flex-direction:row;align-items:center;gap:8px;color:var(--fg);font-weight:400}
+.row2{display:grid;grid-template-columns:1.4fr 1fr;gap:8px}
+.hero{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;padding:20px}
+.hero .big{display:flex;flex-direction:column;gap:2px;padding:14px 16px;border-radius:12px;background:var(--off)}
+.hero .big b{font-family:var(--display);font-weight:400;font-size:clamp(40px,8vw,60px);line-height:1;font-variant-numeric:tabular-nums}
+.hero .big span{font-size:14px;color:var(--muted);font-weight:600}
+.hero .big small{font-size:12.5px;color:var(--muted)}
+.hero .work b{color:var(--accent)} .hero .v b{color:var(--vac)} .hero .s b{color:var(--sick)}
+.hero .ratio{grid-column:1/-1;display:flex;flex-direction:column;gap:8px}
+.hero .ratio p{margin:0;font-size:16px}
+.hero .ratio p strong{font-family:var(--display);font-weight:400;font-size:22px}
+.rbar{display:flex;height:22px;border-radius:8px;overflow:hidden;background:var(--off);font-size:12px;font-weight:700}
+.rbar i{display:flex;align-items:center;justify-content:center;font-style:normal;color:var(--card);min-width:0;overflow:hidden;white-space:nowrap}
+.now{display:flex;flex-wrap:wrap;align-items:center;gap:14px 28px;padding:16px 20px}
+.now .clock{display:flex;flex-direction:column;gap:2px;min-width:0}
+.now .clock b{font-family:var(--display);font-weight:400;font-size:20px}
+.now .clock span{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+.now .left{display:flex;align-items:baseline;gap:8px}
+.now .left b{font-family:var(--display);font-weight:400;font-size:clamp(34px,7vw,48px);line-height:1;color:var(--accent);font-variant-numeric:tabular-nums}
+.now .left span{font-size:14px;color:var(--muted);font-weight:600}
+.now .prog{flex:1 1 220px;display:flex;flex-direction:column;gap:6px;min-width:0}
+.now .prog small{font-size:12.5px;color:var(--muted)}
+.ptrack{height:10px;border-radius:5px;background:var(--off);overflow:hidden}
+.ptrack i{display:block;height:100%;background:var(--accent)}
+.ledgers{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px}
+.ledger{display:grid;grid-template-columns:repeat(auto-fit,minmax(92px,1fr));gap:8px}
+.stat{display:flex;flex-direction:column;gap:2px;padding:9px 11px;border-radius:10px;background:var(--off)}
+.stat b{font-family:var(--display);font-weight:400;font-size:24px;font-variant-numeric:tabular-nums;line-height:1.1}
+.stat span{font-size:12.5px;color:var(--muted)}
+.stat.key{background:var(--vac-bg)} .stat.key b{color:var(--vac)}
+.stat.warn{background:var(--trip-bg)} .stat.warn b{color:var(--trip)}
+.bar{display:flex;height:12px;border-radius:6px;overflow:hidden;background:var(--off);margin-top:12px}
+.bar i{display:block;height:100%}
+.warnings{display:flex;flex-direction:column;gap:6px}
+.warnings p{margin:0;padding:8px 12px;border-radius:8px;background:var(--hol-bg);color:var(--fg);font-size:14px}
+.warnings p.bad{background:var(--trip-bg)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--muted)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.sw{width:14px;height:14px;border-radius:4px;display:inline-block;border:1px solid transparent}
+.actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+button{font:inherit;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--fg);border-radius:8px;padding:7px 14px;cursor:pointer}
+.hint{font-size:13px;color:var(--muted)}
+.months{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
+.month h3{font-family:var(--display);font-weight:400;font-size:18px;margin:0;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.month h3 small{font-family:var(--body);font-size:12.5px;color:var(--muted);font-weight:600;text-align:left}
+.grid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;margin-top:10px}
+.dow{font-size:11px;color:var(--muted);text-align:center;font-weight:600}
+.day{aspect-ratio:1;max-width:100%;display:flex;align-items:center;justify-content:center;border-radius:7px;font-size:13px;font-variant-numeric:tabular-nums;position:relative;border:1px solid transparent;user-select:none}
+.day.out{visibility:hidden}
+.day.na{opacity:.28}
+.day.wk{color:var(--muted);background:var(--off)}
+.day.work{background:var(--card);border-color:var(--line)}
+.day.click{cursor:pointer}
+.day.click:hover{border-color:var(--accent)}
+.day.vac{background:var(--vac-bg);color:var(--vac);border-color:var(--vac);font-weight:700}
+.day.bridge{background:var(--bridge-bg);color:var(--bridge);border-color:var(--bridge);font-weight:700}
+.day.trip,.day.extra{background:var(--trip-bg);color:var(--trip);font-weight:700}
+.day.fvac,.day.cm{background:var(--fixed-bg);color:var(--fixed);font-weight:700}
+.day.sick{background:var(--sick-bg);color:var(--sick);border-color:var(--sick);font-weight:700}
+.day.hol{background:var(--hol-bg);color:var(--hol);font-weight:700}
+.day.recess{box-shadow:inset 0 -3px 0 var(--recess)}
+.day.past{opacity:.5}
+.day.manual::after{content:"";position:absolute;top:3px;left:3px;width:5px;height:5px;border-radius:50%;background:currentColor}
+.notes{font-size:12px;color:var(--muted);margin-top:8px;display:flex;flex-direction:column;gap:2px}
+.foot{font-size:13px;color:var(--muted);max-width:75ch;margin:0}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap" dir="rtl">
+  <header>
+    <h1>תכנון ימי חופשה בהתמחות</h1>
+    <p class="sub">03.09.2026 עד 02.09.2027 · שבוע עבודה א׳ עד ה׳ · לחיצה על יום עבודה עתידי מחליפה: חופש, מחלה, עבודה</p>
+  </header>
+
+  <section class="panel now" id="now" aria-live="polite"></section>
+
+  <section class="panel hero" id="hero" aria-label="מה נשאר לי"></section>
+
+  <section class="panel controls" aria-label="הגדרות">
+    <div class="group">
+      <h3>אופן הפיזור</h3>
+      <label for="strategy">שיטה
+        <select id="strategy">
+          <option value="even" selected>פיזור שווה לאורך השנה</option>
+          <option value="longwknd">סופ״שים ארוכים (ראשון או חמישי)</option>
+          <option value="month">יום אחד בחודש, באמצע החודש</option>
+          <option value="manual">ידני בלבד (אני בוחר בלחיצה)</option>
+        </select>
+      </label>
+      <label for="dow">יום בשבוע (לפיזור שווה וחודשי)
+        <select id="dow">
+          <option value="alt" selected>לסירוגין שני ורביעי</option>
+          <option value="1">תמיד שני</option>
+          <option value="3">תמיד רביעי</option>
+          <option value="0">תמיד ראשון</option>
+          <option value="4">תמיד חמישי</option>
+        </select>
+      </label>
+      <label for="period">איפה לרכז
+        <select id="period">
+          <option value="equal" selected>שווה בכל החודשים</option>
+          <option value="winter">יותר בחורף (נובמבר עד פברואר)</option>
+          <option value="spring">יותר באביב (מרץ עד יוני)</option>
+          <option value="front">יותר בהתחלה</option>
+          <option value="back">יותר לקראת הסוף</option>
+        </select>
+      </label>
+    </div>
+    <div class="group">
+      <h3>חופשות בלוק</h3>
+      <label class="chk" for="tripOn"><input id="tripOn" type="checkbox" checked>חופשה בתאילנד</label>
+      <div class="row2">
+        <label for="tripStart">יום חופש ראשון<input id="tripStart" type="date" value="2027-07-20" min="2026-10-26" max="2027-09-02"></label>
+        <label for="tripDays">ימי חופשה<input id="tripDays" type="number" min="0" max="30" value="11"></label>
+      </div>
+      <div class="row2">
+        <label for="extraStart">חופשה נוספת<input id="extraStart" type="date" value="2027-02-14" min="2026-10-26" max="2027-09-02"></label>
+        <label for="extraDays">ימים<input id="extraDays" type="number" min="0" max="20" value="0"></label>
+      </div>
+    </div>
+    <div class="group">
+      <h3>כללים</h3>
+      <div class="row2"><label for="reserve">רזרבת חופשה<input id="reserve" type="number" min="0" max="30" value="2"></label>
+      <label for="sickReserve">רזרבת מחלה<input id="sickReserve" type="number" min="0" max="30" value="3"></label></div>
+      <label class="chk" for="workRecess"><input id="workRecess" type="checkbox" checked>לעבוד בפגרות (בלי חופש בפגרה)</label>
+      <label class="chk" for="bridges"><input id="bridges" type="checkbox" checked>ימי גישור אחרי פסח והעצמאות</label>
+      <label class="chk" for="thin"><input id="thin" type="checkbox" checked>פחות ימים בחודשים עם חגים וחופשות</label>
+      <label class="chk" for="noAug"><input id="noAug" type="checkbox" checked>בלי ימי חופש באוגוסט</label>
+    </div>
+  </section>
+
+  <section class="ledgers">
+    <div class="panel">
+      <h2>ימי חופשה</h2>
+      <div class="ledger" id="ledgerVac"></div>
+      <div class="bar" id="bar"></div>
+    </div>
+    <div class="panel">
+      <h2>ימי מחלה</h2>
+      <div class="ledger" id="ledgerSick"></div>
+      <h2 style="margin-top:14px">פגרות</h2>
+      <div class="ledger" id="ledgerRecess"></div>
+    </div>
+  </section>
+
+  <section class="warnings" id="warnings" aria-live="polite"></section>
+
+  <div class="panel legend">
+    <span><i class="sw" style="background:var(--vac-bg);border-color:var(--vac)"></i>יום חופש מפוזר</span>
+    <span><i class="sw" style="background:var(--bridge-bg);border-color:var(--bridge)"></i>יום גישור</span>
+    <span><i class="sw" style="background:var(--trip-bg)"></i>חופשת בלוק</span>
+    <span><i class="sw" style="background:var(--fixed-bg)"></i>חופשה שכבר נקבעה (5.11, חוה״מ)</span>
+    <span><i class="sw" style="background:var(--sick-bg);border-color:var(--sick)"></i>יום מחלה (מפוזר או קבוע)</span>
+    <span><i class="sw" style="background:var(--hol-bg)"></i>חג או שבתון</span>
+    <span><i class="sw" style="background:var(--card);border-color:var(--line);box-shadow:inset 0 -3px 0 var(--recess)"></i>פגרת בתי משפט</span>
+  </div>
+
+  <div class="actions">
+    <button id="clearManual" type="button">נקה שינויים ידניים</button>
+    <span class="hint" id="manualHint"></span>
+  </div>
+
+  <section class="months" id="months"></section>
+
+  <p class="foot">ההנחות: 30 ימי חופשה ו־30 ימי מחלה לכל התקופה, ושניהם משובצים באותה שיטת פיזור. תאילנד: 20.7 עד 3.8, חזרה לעבודה ב־4.8. כבר נוצלו: חוה״מ סוכות, יום מחלה באוקטובר, ימי מחלה ב־1.11, 18.11 ו־19.11, ויום חופשה ב־5.11. חוה״מ סוכות ופסח עולים 3 ימי חופשה כל אחד. ימי חג בלי ניצול: ראש השנה, יום כיפור, יום הבחירות 27.10.26, פורים 23.3.27, פסח 22.4 ו־28.4, יום העצמאות 12.5, שבועות 11.6 (שישי). ערבי חג נספרים כימי עבודה. הפגרות לפי תקנות בתי המשפט (פגרות): סוכות י״ד עד כ״ב בתשרי, פסח י״ד עד כ״א בניסן (21.4 עד 28.4.27), קיץ 21.7 עד 5.9. יום המחלה מאוקטובר נספר במאזן בלי תאריך. שינויים ידניים נשמרים בדפדפן הזה בלבד.</p>
+</div>
+
+<script>
+const START=new Date(2026,8,3), END=new Date(2027,8,2);
+const today0=()=>{const n=new Date();return new Date(n.getFullYear(),n.getMonth(),n.getDate())};
+let TODAY=today0();
+const planFrom=()=>TODAY>new Date(2026,10,9)?TODAY:new Date(2026,10,9);
+let PLAN_FROM=planFrom();
+const VAC_TOTAL=30, SICK_TOTAL=30, SICK_USED_OCT=1, CM_COST=3;
+const HOL={"2026-09-13":"ראש השנה","2026-09-21":"יום כיפור","2026-10-27":"בחירות לכנסת (שבתון)","2027-03-23":"פורים","2027-04-22":"פסח","2027-04-28":"שביעי של פסח","2027-05-12":"יום העצמאות","2027-06-11":"שבועות"};
+const CM={"2026-09-27":"סוכות","2026-09-28":"סוכות","2026-09-29":"סוכות","2026-09-30":"סוכות","2026-10-01":"סוכות","2027-04-25":"פסח","2027-04-26":"פסח","2027-04-27":"פסח"};
+const FIXED={"2026-11-01":{t:"sick",l:"יום מחלה (נוצל)"},"2026-11-05":{t:"fvac",l:"יום חופשה עם דניאל (נוצל)"},"2026-11-18":{t:"sick",l:"יום מחלה (נוצל)"},"2026-11-19":{t:"sick",l:"יום מחלה (נוצל)"}};
+const RECESS=[["2026-09-25","2026-10-03","פגרת סוכות"],["2027-04-21","2027-04-28","פגרת פסח"],["2027-07-21","2027-09-05","פגרת קיץ"]].map(([a,b,l])=>({a:new Date(a+"T00:00"),b:new Date(b+"T00:00"),l}));
+const BRIDGES={"2027-04-29":"אחרי פסח: 22.4 עד 1.5 ברצף","2027-05-13":"אחרי העצמאות: 4 ימים ברצף"};
+const MONTHS=["ינואר","פברואר","מרץ","אפריל","מאי","יוני","יולי","אוגוסט","ספטמבר","אוקטובר","נובמבר","דצמבר"];
+const $=id=>document.getElementById(id);
+const key=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+const fromKey=k=>new Date(k+"T00:00");
+const addD=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
+const inRange=d=>d>=START&&d<=END;
+const recessOf=d=>RECESS.find(r=>d>=r.a&&d<=r.b);
+const isWork=d=>d.getDay()<=4&&inRange(d)&&!HOL[key(d)]&&!CM[key(d)];
+const mkey=d=>d.getFullYear()*12+d.getMonth();
+const fmt=d=>d.getDate()+"."+(d.getMonth()+1);
+
+let plan={}, over={};
+try{over=JSON.parse(localStorage.getItem("vac-overrides-v2")||"{}")||{}}catch(e){over={}}
+const saveOver=()=>{try{localStorage.setItem("vac-overrides-v2",JSON.stringify(over))}catch(e){}};
+
+function blockDays(on,startId,daysId){
+  const set=[]; if(!on) return set; const n=+$(daysId).value||0, v=$(startId).value; if(!v||!n) return set;
+  let d=fromKey(v), g=0;
+  while(set.length<n&&d<=END&&g++<200){ const k=key(d); if(isWork(d)&&!FIXED[k]&&d>=PLAN_FROM) set.push(k); d=addD(d,1); }
+  return set;
+}
+
+function spreadPick(weights,n){
+  const L=weights.length; if(n<=0||!L) return []; if(n>=L) return weights.map((_,i)=>i);
+  const W=weights.reduce((a,b)=>a+b,0); let c=0; const cums=weights.map(w=>c+=w); const picked=new Set();
+  for(let i=0;i<n;i++){ const t=(i+0.5)*W/n; let k=cums.findIndex(x=>x>=t); if(k<0)k=L-1;
+    let up=k; while(picked.has(up)&&up<L-1) up++;
+    if(!picked.has(up)) {picked.add(up); continue;}
+    let dn=k; while(picked.has(dn)&&dn>0) dn--; picked.add(dn); }
+  return [...picked].sort((a,b)=>a-b);
+}
+
+function compute(){
+  plan={};
+  const trip=blockDays($("tripOn").checked,"tripStart","tripDays");
+  trip.forEach(k=>plan[k]="trip");
+  const extra=blockDays(true,"extraStart","extraDays").filter(k=>!plan[k]);
+  extra.forEach(k=>plan[k]="extra");
+  const fixedVac=Object.values(FIXED).filter(f=>f.t==="fvac").length;
+  let budget=VAC_TOTAL-2*CM_COST-fixedVac-trip.length-extra.length-(+$("reserve").value||0);
+  const workRecess=$("workRecess").checked, noAug=$("noAug").checked;
+  const eligible=d=>{const k=key(d); return isWork(d)&&d>=PLAN_FROM&&!FIXED[k]&&!plan[k]&&!(workRecess&&recessOf(d))&&!(noAug&&d.getMonth()===7);};
+  const fixedSick=Object.values(FIXED).filter(f=>f.t==="sick").length;
+  const sickN=Math.max(0,SICK_TOTAL-SICK_USED_OCT-fixedSick-(+$("sickReserve").value||0));
+  const freeBudget=Math.max(0,budget)+sickN;
+  if($("bridges").checked) for(const k in BRIDGES){ if(budget>0&&eligible(fromKey(k))){plan[k]="bridge";budget--;} }
+  const vacN=Math.max(0,budget), N=vacN+sickN;
+  const strat=$("strategy").value;
+  let placed=0;
+  if(strat!=="manual"&&N>0){
+    const busyM=new Set();
+    Object.keys(HOL).concat(Object.keys(CM)).forEach(k=>{const d=fromKey(k); if(d.getDay()<=4) busyM.add(mkey(d));});
+    Object.keys(FIXED).concat(Object.keys(plan)).forEach(k=>busyM.add(mkey(fromKey(k))));
+    const pref=$("dow").value;
+    const orderFor=i=>{
+      if(strat==="longwknd") return i%2?[0,4]:[4,0];
+      if(pref==="alt") return i%2?[3,1]:[1,3];
+      const p=+pref; return {1:[1,3],3:[3,1],0:[0,4],4:[4,0]}[p];
+    };
+    const allowed=new Set(strat==="longwknd"?[0,4]:pref==="alt"?[1,3]:orderFor(0));
+    const takenKeys=new Set([...Object.keys(plan),...Object.keys(FIXED)]);
+    const blockedWeek=days=>days.some(d=>takenKeys.has(key(d))||(d.getDay()<=4&&(HOL[key(d)]||CM[key(d)])));
+    const weeks=[]; let ws=addD(PLAN_FROM,-PLAN_FROM.getDay());
+    while(ws<=END){
+      const days=[...Array(5)].map((_,i)=>addD(ws,i));
+      const cand=days.filter(d=>eligible(d)&&allowed.has(d.getDay()));
+      const nearBlock=[-7,7].some(o=>[...Array(5)].some((_,i)=>{const t=plan[key(addD(ws,o+i))];return t==="trip"||t==="extra";}));
+      if(cand.length&&!blockedWeek(days)&&!nearBlock) weeks.push({ws,days,cand,m:mkey(days[2])});
+      ws=addD(ws,7);
+    }
+    const period=$("period").value, thin=$("thin").checked;
+    const first=weeks.length?weeks[0].ws:0, last=weeks.length?weeks[weeks.length-1].ws:1;
+    const wOf=w=>{
+      let x=1; const mo=w.days[2].getMonth(); const t=(w.ws-first)/Math.max(1,last-first);
+      if(period==="winter"&&[10,11,0,1].includes(mo)) x*=2.5;
+      if(period==="spring"&&[2,3,4,5].includes(mo)) x*=2.5;
+      if(period==="front") x*=2-1.5*t;
+      if(period==="back") x*=0.5+1.5*t;
+      if(thin&&busyM.has(w.m)) x*=0.5;
+      return x;
+    };
+    let chosen;
+    if(strat==="month"){
+      const byM={}; weeks.forEach(w=>{(byM[w.m]=byM[w.m]||[]).push(w);});
+      const reps=Object.values(byM).map(arr=>arr.reduce((b,w)=>Math.abs(w.days[2].getDate()-15)<Math.abs(b.days[2].getDate()-15)?w:b));
+      chosen=spreadPick(reps.map(wOf),N).map(i=>reps[i]);
+    } else {
+      chosen=spreadPick(weeks.map(wOf),N).map(i=>weeks[i]);
+    }
+    const slots=[];
+    chosen.forEach((w,i)=>{ for(const dw of orderFor(i)){const d=w.cand.find(x=>x.getDay()===dw); if(d){slots.push(key(d));plan[key(d)]="x";break;}} });
+    // more days than weeks: a second day in the same weeks, on the other allowed weekday
+    if(slots.length<N&&strat!=="month"){
+      const more=weeks.filter(w=>w.cand.some(d=>!plan[key(d)]));
+      spreadPick(more.map(wOf),N-slots.length).forEach(i=>{const d=more[i].cand.find(x=>!plan[key(x)]); if(d){slots.push(key(d));plan[key(d)]="x";}});
+    }
+    slots.sort();
+    // interleave vacation and sick days so both are spread evenly
+    const tot=slots.length, nS=Math.min(sickN,Math.round(tot*sickN/Math.max(1,N)));
+    slots.forEach((k,i)=>{ plan[k]=Math.floor((i+1)*nS/tot)>Math.floor(i*nS/tot)?"sick":"vac"; });
+    placed=tot;
+  }
+  return {trip,extra,freeBudget,placed,N};
+}
+
+function eff(k,d){
+  if(!inRange(d)) return "na";
+  if(d.getDay()>4) return "wk";
+  if(HOL[k]) return "hol";
+  if(CM[k]) return "cm";
+  if(FIXED[k]) return FIXED[k].t;
+  if(d<PLAN_FROM) return "work";
+  const p=plan[k];
+  if(p==="trip"||p==="extra") return p;
+  if(over[k]) return over[k];
+  return p||"work";
+}
+const clickable=(k,d)=>{const t=eff(k,d); return d>=TODAY&&d>=PLAN_FROM&&inRange(d)&&["work","vac","bridge","sick"].includes(t)&&!FIXED[k];};
+
+let info={};
+function render(){
+  let cnt={vac:0,bridge:0,trip:0,extra:0,fvac:0,sick:0}, recessWork=0, recessVac=0;
+  for(let d=new Date(START); d<=END; d=addD(d,1)){
+    const k=key(d), t=eff(k,d); if(cnt[t]!==undefined) cnt[t]++;
+    if(d>=PLAN_FROM&&recessOf(d)&&d.getDay()<=4){ if(t==="work") recessWork++; if(["vac","bridge","trip","extra"].includes(t)) recessVac++; }
+  }
+  const usedPast=CM_COST, fixed=CM_COST+cnt.fvac;
+  const blocks=cnt.trip+cnt.extra, spread=cnt.vac+cnt.bridge;
+  const totalUsed=usedPast+fixed+blocks+spread, left=VAC_TOTAL-totalUsed;
+  $("ledgerVac").innerHTML=`
+    <div class="stat"><b>${VAC_TOTAL}</b><span>מכסה</span></div>
+    <div class="stat"><b>${usedPast}</b><span>נוצלו (חוה״מ סוכות)</span></div>
+    <div class="stat"><b>${fixed}</b><span>נקבעו (פסח, 5.11)</span></div>
+    <div class="stat"><b>${blocks}</b><span>חופשות בלוק</span></div>
+    <div class="stat"><b>${spread}</b><span>מפוזרים וגישור</span></div>
+    <div class="stat ${left<0?"warn":"key"}"><b>${left}</b><span>${left<0?"חריגה מהמכסה":"נשארו"}</span></div>`;
+  const tot=Math.max(VAC_TOTAL,totalUsed), pct=x=>x/tot*100;
+  $("bar").innerHTML=`<i style="width:${pct(usedPast+fixed)}%;background:var(--fixed)"></i><i style="width:${pct(blocks)}%;background:var(--trip)"></i><i style="width:${pct(cnt.bridge)}%;background:var(--bridge)"></i><i style="width:${pct(cnt.vac)}%;background:var(--vac)"></i>`;
+  const sickPlanned=cnt.sick, sickLeft=SICK_TOTAL-SICK_USED_OCT-sickPlanned;
+  // remaining from today: balances and net workdays
+  let G=0, pastVac=0, pastSick=0, planOff=0;
+  for(let d=new Date(START); d<=END; d=addD(d,1)){
+    const k=key(d), t=eff(k,d), off=["vac","bridge","trip","extra","fvac"].includes(t);
+    if(d<TODAY){ if(off) pastVac++; if(t==="sick") pastSick++; }
+    else { if(isWork(d)) G++; if(off||t==="sick") planOff++; }
+  }
+  const pesachAhead=TODAY<=new Date(2027,3,27)?CM_COST:0;
+  const vacBal=VAC_TOTAL-CM_COST-pastVac, sickBal=SICK_TOTAL-SICK_USED_OCT-pastSick;
+  const tripAhead=(info.trip||[]).filter(k=>fromKey(k)>=TODAY).length;
+  const vacFree=vacBal-pesachAhead-tripAhead, vacOnWork=Math.max(0,vacFree), Gw=G-tripAhead, offAll=vacOnWork+sickBal, net=Gw-offAll;
+  const pc=x=>Gw?Math.round(x/Gw*100):0, per=offAll?(net/offAll).toFixed(1):"∞";
+  $("hero").innerHTML=`
+    <div class="big work"><b>${net}</b><span>ימי עבודה נטו נשארו</span><small>${Gw} ימי עבודה מהיום עד 2.9.27 (אחרי חגים ותאילנד), פחות כל היתרות</small></div>
+    <div class="big v"><b>${vacFree}</b><span>ימי חופשה פנויים</span><small>מתוך ${vacBal} ביתרה: ${pesachAhead} לחוה״מ פסח, ${tripAhead} לתאילנד</small></div>
+    <div class="big s"><b>${sickBal}</b><span>ימי מחלה ביתרה</span><small>נוצלו ${SICK_USED_OCT+pastSick} עד היום</small></div>
+    <div class="ratio">
+      <p>יחס: <strong>יום חופש או מחלה אחד על כל ${per} ימי עבודה</strong> · ${pc(net)}% עבודה, ${pc(vacOnWork)}% חופשה, ${pc(sickBal)}% מחלה</p>
+      <div class="rbar" role="img" aria-label="עבודה ${pc(net)}%, חופשה ${pc(vacOnWork)}%, מחלה ${pc(sickBal)}%">
+        <i style="width:${pc(net)}%;background:var(--accent)">עבודה ${pc(net)}%</i>
+        <i style="width:${pc(vacOnWork)}%;background:var(--vac)">${pc(vacOnWork)}%</i>
+        <i style="width:${pc(sickBal)}%;background:var(--sick)">${pc(sickBal)}%</i>
+      </div>
+      <small class="hint">התיבות לא מורידות את הימים המשובצים בלוח. מורדים רק ימים שנוצלו, חוה״מ פסח ותאילנד. היחס מניח שתנצל את כל הימים הפנויים.</small>
+    </div>`;
+  $("ledgerSick").innerHTML=`
+    <div class="stat"><b>${SICK_TOTAL}</b><span>מכסה</span></div>
+    <div class="stat"><b>${SICK_USED_OCT+pastSick}</b><span>נוצלו עד היום</span></div>
+    <div class="stat"><b>${sickPlanned-pastSick}</b><span>מתוכננים</span></div>
+    <div class="stat ${sickLeft<0?"warn":"key"}"><b>${sickLeft}</b><span>${sickLeft<0?"חריגה":"נשארו"}</span></div>`;
+  $("ledgerRecess").innerHTML=`
+    <div class="stat key"><b>${recessWork}</b><span>ימי עבודה בפגרה ללמידה</span></div>
+    <div class="stat ${recessVac?"warn":""}"><b>${recessVac}</b><span>ימי חופש שנופלים בפגרה</span></div>`;
+
+  const W=[];
+  if(left<0) W.push([`התוכנית חורגת ב־${-left} ימי חופשה. הורד ימים ידניים, קצר בלוק או הקטן את הרזרבה.`,1]);
+  const tripInRec=info.trip.filter(k=>recessOf(fromKey(k)));
+  if(tripInRec.length) W.push([`${tripInRec.length} ימים מתאילנד נופלים בפגרת הקיץ (מ־21.7), ולכן בפגרה נשארים פחות ימי לימוד.`,0]);
+  const exInRec=info.extra.filter(k=>recessOf(fromKey(k)));
+  if(exInRec.length) W.push([`${exInRec.length} ימים מהחופשה הנוספת נופלים בפגרה.`,0]);
+  const nTrip=+$("tripDays").value||0;
+  if($("tripOn").checked&&info.trip.length<nTrip) W.push([`בתאילנד נכנסו רק ${info.trip.length} מתוך ${nTrip} ימים, כי ההתמחות מסתיימת ב־2.9.`,0]);
+  if($("strategy").value!=="manual"){ const n=info.freeBudget; W.push([n>0?`אחרי החופשות הקבועות, הבלוקים והרזרבות נשארים ${n} ימי חופשה ומחלה לפיזור (כולל גישור).`:`אחרי החופשות הקבועות, הבלוקים והרזרבות לא נשארו ימים לפיזור.`,0]);
+    if(info.placed<info.N) W.push([`${info.N-info.placed} ימים לא שובצו כי אין מספיק שבועות פנויים בשיטה הזאת. הם נשארים ביתרה.`,0]); }
+  $("warnings").innerHTML=W.map(([t,b])=>`<p class="${b?"bad":""}">${t}</p>`).join("");
+  const nOver=Object.keys(over).length;
+  $("manualHint").textContent=nOver?`${nOver} שינויים ידניים, מסומנים בנקודה. הם נשמרים גם כשמשנים הגדרות.`:"אין שינויים ידניים.";
+
+  const box=$("months"); box.innerHTML="";
+  for(let m=new Date(2026,8,1); m<=END; m=new Date(m.getFullYear(),m.getMonth()+1,1)){
+    const sec=document.createElement("article"); sec.className="panel month";
+    let mv=0, ms=0, hasCm=false; const notes=[];
+    let html=`<div class="grid">`+["א׳","ב׳","ג׳","ד׳","ה׳","ו׳","ש׳"].map(x=>`<div class="dow">${x}</div>`).join("");
+    for(let i=0;i<m.getDay();i++) html+=`<div class="day out"></div>`;
+    const last=new Date(m.getFullYear(),m.getMonth()+1,0).getDate();
+    let tripN=0, extraN=0;
+    for(let dd=1;dd<=last;dd++){
+      const d=new Date(m.getFullYear(),m.getMonth(),dd), k=key(d), t=eff(k,d);
+      let cls="day "+t, title="", attrs="";
+      if(recessOf(d)&&inRange(d)) cls+=" recess";
+      if(d<TODAY&&inRange(d)) cls+=" past";
+      if(t==="hol"){title=HOL[k]; notes.push(`${fmt(d)} ${HOL[k]}`);}
+      if(t==="cm"){title="חוה״מ "+CM[k]; hasCm=CM[k];}
+      if(FIXED[k]){title=FIXED[k].l; notes.push(`${fmt(d)} ${FIXED[k].l}`);}
+      if(["vac","bridge","trip","extra","fvac"].includes(t)) mv++;
+      if(t==="sick") ms++;
+      if(t==="trip"){tripN++;title="תאילנד";}
+      if(t==="extra"){extraN++;title="חופשה נוספת";}
+      if(t==="bridge"){title=BRIDGES[k]; notes.push(`${fmt(d)} גישור, ${BRIDGES[k]}`);}
+      if(t==="vac") title="יום חופש";
+      if(over[k]&&!FIXED[k]&&plan[k]!=="trip"&&plan[k]!=="extra") cls+=" manual";
+      if(clickable(k,d)){cls+=" click"; attrs=`tabindex="0" role="button" data-k="${k}" aria-label="${dd}.${m.getMonth()+1}: ${t==="work"?"יום עבודה":t==="sick"?"יום מחלה":"יום חופש"}"`;}
+      html+=`<div class="${cls}" ${attrs} title="${title}">${dd}</div>`;
+    }
+    html+="</div>";
+    if(hasCm){mv+=CM_COST; notes.push(`חוה״מ ${hasCm}: ${CM_COST} ימי חופשה לשבוע`);}
+    if(tripN) notes.push(`תאילנד: ${tripN} ימי חופשה`);
+    if(extraN) notes.push(`חופשה נוספת: ${extraN} ימים`);
+    if(m.getMonth()===9&&m.getFullYear()===2026) notes.push("יום מחלה אחד נוצל החודש");
+    const ms0=new Date(m), me=new Date(m.getFullYear(),m.getMonth()+1,0);
+    RECESS.forEach(r=>{ if(r.b>=ms0&&r.a<=me){ const a=r.a<ms0?ms0:r.a; let b=r.b>me?me:r.b; if(b>END) b=END; notes.push(`${r.l}: ${fmt(a)} עד ${fmt(b)}`);} });
+    sec.innerHTML=`<h3>${MONTHS[m.getMonth()]} ${m.getFullYear()}<small>${mv} חופש${ms?` · ${ms} מחלה`:""}</small></h3>${html}<div class="notes">${notes.map(n=>`<span>${n}</span>`).join("")}</div>`;
+    box.appendChild(sec);
+  }
+}
+
+function toggle(k){
+  const d=fromKey(k); if(!clickable(k,d)) return;
+  const cur=eff(k,d);
+  const next=cur==="work"?"vac":(cur==="vac"||cur==="bridge")?"sick":"work";
+  const base=plan[k]==="sick"?"sick":plan[k]?"vac":"work";
+  if(next===base) delete over[k]; else over[k]=next;
+  saveOver(); render();
+}
+$("months").addEventListener("click",e=>{const el=e.target.closest("[data-k]"); if(el) toggle(el.dataset.k);});
+$("months").addEventListener("keydown",e=>{const el=e.target.closest("[data-k]"); if(el&&(e.key==="Enter"||e.key===" ")){e.preventDefault();toggle(el.dataset.k);}});
+const recompute=()=>{info=compute();render();};
+["strategy","dow","period","tripOn","tripStart","tripDays","extraStart","extraDays","reserve","sickReserve","workRecess","bridges","thin","noAug"].forEach(id=>$(id).addEventListener("change",recompute));
+$("clearManual").addEventListener("click",()=>{over={};saveOver();render();});
+recompute();
+
+// live date: refresh the clock and countdown, and recompute everything when the day changes
+const DAYS=["ראשון","שני","שלישי","רביעי","חמישי","שישי","שבת"];
+function renderNow(){
+  const n=new Date(), t=today0();
+  if(t.getTime()!==TODAY.getTime()){ TODAY=t; PLAN_FROM=planFrom(); recompute(); }
+  const dayMs=864e5, total=Math.round((END-START)/dayMs)+1;
+  const calLeft=Math.max(0,Math.round((END-TODAY)/dayMs)+1);
+  let wdLeft=0; for(let d=new Date(TODAY>START?TODAY:START); d<=END; d=addD(d,1)) if(isWork(d)) wdLeft++;
+  const done=Math.min(100,Math.max(0,Math.round((total-calLeft)/total*100)));
+  const hh=String(n.getHours()).padStart(2,"0"), mm=String(n.getMinutes()).padStart(2,"0");
+  $("now").innerHTML=`
+    <div class="clock"><b>יום ${DAYS[n.getDay()]}, ${n.getDate()} ב${MONTHS[n.getMonth()]} ${n.getFullYear()}</b><span>${hh}:${mm}</span></div>
+    <div class="left"><b>${calLeft}</b><span>ימים נשארו להתמחות · ${wdLeft} מהם ימי עבודה</span></div>
+    <div class="prog"><div class="ptrack" role="img" aria-label="עברו ${done}% מההתמחות"><i style="width:${done}%"></i></div><small>עברו ${done}% מההתמחות · סיום ב־2.9.2027</small></div>`;
+}
+renderNow();
+setInterval(renderNow,30000);
+document.addEventListener("visibilitychange",()=>{ if(!document.hidden) renderNow(); });
+
+</script>
+</body>
+</html>

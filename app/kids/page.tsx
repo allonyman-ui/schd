@@ -281,13 +281,14 @@ const FAMILY_PEOPLE = [
   { key: 'danil', name: 'דניאל',  color: '#15803D', photo: null, emoji: '🌿' },
 ]
 
-type TabKey = 'now' | 'kids' | 'parents' | 'links' | 'athens'
+type TabKey = 'now' | 'kids' | 'parents' | 'links' | 'athens' | 'internship'
 const TABS = [
   { key: 'now'     as TabKey, label: '⏰ עכשיו' },
   { key: 'kids'    as TabKey, label: '👧👦 ילדים' },
   { key: 'parents' as TabKey, label: '👨‍👩 הורים' },
   { key: 'links'   as TabKey, label: '🔗 קישורים' },
   { key: 'athens'  as TabKey, label: '✈️ אתונה', href: '/athens' },
+  { key: 'internship' as TabKey, label: '⚖️ התמחות', href: '/internship' },
 ]
 
 
