@@ -6,6 +6,15 @@ import { useEffect, useState } from 'react'
 export default function GatePage() {
   const router = useRouter()
   const [visible, setVisible] = useState(false)
+  const [internshipDaysLeft, setInternshipDaysLeft] = useState<number | null>(null)
+
+  // Days left until the internship ends (2.9.2027, inclusive), from today's date
+  useEffect(() => {
+    const n = new Date()
+    const today = new Date(n.getFullYear(), n.getMonth(), n.getDate())
+    const end = new Date(2027, 8, 2)
+    setInternshipDaysLeft(Math.max(0, Math.round((end.getTime() - today.getTime()) / 864e5) + 1))
+  }, [])
 
   // Fade-in on mount
   useEffect(() => {
@@ -105,6 +114,35 @@ export default function GatePage() {
             <div className="flex-1" style={{ background: '#1565C0' }} />
             <div className="flex-1 bg-white/80" />
             <div className="flex-1" style={{ background: '#1565C0' }} />
+          </div>
+        </button>
+
+        {/* Internship vacation planner */}
+        <button
+          onClick={() => router.push('/internship')}
+          className="w-full rounded-3xl p-5 text-right transition-all active:scale-[0.97] hover:scale-[1.02]"
+          style={{
+            background: 'linear-gradient(135deg,rgba(32,96,122,0.4),rgba(20,70,90,0.25))',
+            border: '1.5px solid rgba(108,182,211,0.45)',
+            boxShadow: '0 8px 32px rgba(32,96,122,0.3)',
+          }}
+        >
+          <div className="flex items-center gap-4">
+            <div className="text-4xl shrink-0">⚖️</div>
+            <div className="flex-1">
+              <div className="flex items-center gap-2 mb-0.5">
+                <span className="font-black text-white text-lg leading-tight">ימי חופשה בהתמחות</span>
+                {internshipDaysLeft !== null && (
+                  <span className="text-[10px] font-black px-2 py-0.5 rounded-full"
+                    style={{ background: 'rgba(108,182,211,0.25)', color: '#9fd6ea' }}>
+                    {internshipDaysLeft} ימים נשארו
+                  </span>
+                )}
+              </div>
+              <div className="text-white/45 text-xs leading-relaxed">
+                חופשה, מחלה וימי עבודה עד 2.9.2027
+              </div>
+            </div>
           </div>
         </button>
 
